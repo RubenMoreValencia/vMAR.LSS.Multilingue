@@ -6,7 +6,7 @@
 struct lss_mlng_result {
  vmar_lss_document *doc;lss_mlng_token *tokens;size_t n;
  size_t **alternatives;lss_mlng_unresolved *unresolved;size_t nu;
- char *intent;
+ char *intent;char **concepts;
 };
 static char *dupstr(const char *s){size_t n=strlen(s)+1;char *p=malloc(n);if(p)memcpy(p,s,n);return p;}
 static char *normalize(const char *,size_t,int);
@@ -180,6 +180,7 @@ static lss_mlng_status add_relation(lss_mlng_result *r,const lss_mlng_profile *p
 void lss_mlng_free(lss_mlng_result *r){
  if(!r)return;
  for(size_t i=0;i<r->n;i++){free((void*)r->tokens[i].normalized);free(r->alternatives[i]);}
+ if(r->concepts){for(size_t i=0;i<r->n;i++)free(r->concepts[i]);free(r->concepts);}
  free(r->tokens);free(r->alternatives);free(r->unresolved);free(r->intent);vmar_lss_document_free(r->doc);free(r);
 }
 lss_mlng_status lss_mlng_analyze(const lss_mlng_profile *p,const char *id,const char *source,const char *question,lss_mlng_result **out){
@@ -193,6 +194,14 @@ lss_mlng_status lss_mlng_analyze(const lss_mlng_profile *p,const char *id,const 
  if(ds!=VMAR_LSS_OK){st=ds==VMAR_LSS_MEMORY?LSS_MLNG_MEMORY:LSS_MLNG_CONTRACT;goto fail;}
  st=tokenize(r,p,source);if(st!=LSS_MLNG_OK)goto fail;
  st=tokenize(&q,p,question);if(st!=LSS_MLNG_OK)goto fail;
+ if(r->n){
+  r->concepts=calloc(r->n,sizeof *r->concepts);if(!r->concepts){st=LSS_MLNG_MEMORY;goto fail;}
+  for(size_t i=0;i<r->n;i++){
+   size_t k=r->tokens[i].entry_index;
+   r->concepts[i]=dupstr(k==LSS_MLNG_NONE?"":p->entries[k].concept);
+   if(!r->concepts[i]){st=LSS_MLNG_MEMORY;goto fail;}
+  }
+ }
  const char *intent="undetermined";unsigned priority=0;int found=0;
  for(size_t i=0;i<p->cue_count;i++)if(cue_matches(&q,p->cues[i].phrase)&&(!found||p->cues[i].priority>priority)){
   found=1;priority=p->cues[i].priority;intent=p->cues[i].intent;
@@ -235,4 +244,56 @@ lss_mlng_metrics lss_mlng_get_metrics(const lss_mlng_result *r){
   else m.ambiguous++;
  }
  return m;
+}
+
+static const char *concept_id(const lss_mlng_result *r,const char *id){
+ if(!id||id[0]!='t')return "";
+ char *end=NULL;unsigned long n=strtoul(id+1,&end,10);
+ return n&&end&&!*end&&n<=r->n?r->concepts[n-1]:"";
+}
+size_t lss_mlng_signature_count(const lss_mlng_result *r){
+ return r?vmar_lss_relation_count(r->doc):0;
+}
+lss_mlng_status lss_mlng_signature_at(const lss_mlng_result *r,size_t i,lss_mlng_signature *out){
+ if(!r||!out)return LSS_MLNG_ARGUMENT;
+ vmar_lss_relation v;
+ if(vmar_lss_relation_get(r->doc,i,&v)!=VMAR_LSS_OK)return LSS_MLNG_ARGUMENT;
+ const char *a=concept_id(r,v.source_id),*b=concept_id(r,v.target_id);
+ *out=(lss_mlng_signature){a,v.type,b,v.polarity,v.modality,v.producer,v.evidence,
+                          *a&&*b&&*v.type};
+ return LSS_MLNG_OK;
+}
+static int mapped(const lss_mlng_signature *s){
+ return s->resolved&&s->subject&&*s->subject&&s->relation&&*s->relation&&
+ s->object&&*s->object&&s->polarity&&*s->polarity&&s->modality&&*s->modality;
+}
+static int same(const lss_mlng_signature *a,const lss_mlng_signature *b){
+ return !strcmp(a->subject,b->subject)&&!strcmp(a->relation,b->relation)&&
+ !strcmp(a->object,b->object)&&!strcmp(a->polarity,b->polarity)&&!strcmp(a->modality,b->modality);
+}
+lss_mlng_status lss_mlng_align(const lss_mlng_signature *a,size_t na,
+ const lss_mlng_signature *b,size_t nb,lss_mlng_alignment *out){
+ if(!out||(!a&&na)||(!b&&nb))return LSS_MLNG_ARGUMENT;
+ unsigned char *used=nb?calloc(nb,1):NULL;if(nb&&!used)return LSS_MLNG_MEMORY;
+ lss_mlng_alignment v={0};
+ for(size_t i=0;i<na;i++){
+  if(!mapped(&a[i])){v.unresolved_left++;continue;}
+  size_t j=0;while(j<nb&&(used[j]||!mapped(&b[j])||!same(&a[i],&b[j])))j++;
+  if(j<nb){used[j]=1;v.matched++;}else v.left_only++;
+ }
+ for(size_t j=0;j<nb;j++)if(!used[j]){
+  if(mapped(&b[j]))v.right_only++;else v.unresolved_right++;
+ }
+ free(used);*out=v;return LSS_MLNG_OK;
+}
+lss_mlng_status lss_mlng_compare(const lss_mlng_result *a,const lss_mlng_result *b,lss_mlng_alignment *out){
+ if(!a||!b||!out)return LSS_MLNG_ARGUMENT;
+ size_t na=lss_mlng_signature_count(a),nb=lss_mlng_signature_count(b);
+ lss_mlng_signature *x=na?calloc(na,sizeof *x):NULL,*y=nb?calloc(nb,sizeof *y):NULL;
+ if((na&&!x)||(nb&&!y)){free(x);free(y);return LSS_MLNG_MEMORY;}
+ lss_mlng_status st=LSS_MLNG_OK;
+ for(size_t i=0;i<na;i++)if((st=lss_mlng_signature_at(a,i,&x[i])))goto done;
+ for(size_t i=0;i<nb;i++)if((st=lss_mlng_signature_at(b,i,&y[i])))goto done;
+ st=lss_mlng_align(x,na,y,nb,out);
+done:free(x);free(y);return st;
 }

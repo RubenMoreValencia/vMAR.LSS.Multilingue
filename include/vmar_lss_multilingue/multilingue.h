@@ -5,7 +5,7 @@
 #ifdef __cplusplus
 extern "C" {
 #endif
-#define LSS_MLNG_VERSION "0.1.0-h10"
+#define LSS_MLNG_VERSION "0.2.0-h19"
 #define LSS_MLNG_NONE SIZE_MAX
 typedef enum { LSS_MLNG_OK=0,LSS_MLNG_ARGUMENT=1,LSS_MLNG_UTF8=2,LSS_MLNG_MEMORY=3,LSS_MLNG_CONTRACT=4 } lss_mlng_status;
 typedef enum { LSS_MLNG_OTHER,LSS_MLNG_NOUN,LSS_MLNG_PRONOUN,LSS_MLNG_VERB,LSS_MLNG_AUX,LSS_MLNG_PARTICLE } lss_mlng_pos;
@@ -49,6 +49,25 @@ size_t lss_mlng_unresolved_count(const lss_mlng_result *);
 const lss_mlng_unresolved *lss_mlng_unresolved_at(const lss_mlng_result *,size_t);
 lss_mlng_metrics lss_mlng_get_metrics(const lss_mlng_result *);
 const char *lss_mlng_intent(const lss_mlng_result *);
+/* Curated Spanish pilot, immutable for process lifetime. */
+const lss_mlng_profile *lss_es_profile(void);
+/* Concepts are explicitly curated identifiers, empty when unknown. The
+   signature strings are borrowed from the result until it is freed. */
+typedef struct {
+ const char *subject,*relation,*object,*polarity,*modality,*producer;
+ vmar_lss_span evidence;
+ int resolved;
+} lss_mlng_signature;
+typedef struct {
+ size_t matched,left_only,right_only,unresolved_left,unresolved_right;
+} lss_mlng_alignment;
+size_t lss_mlng_signature_count(const lss_mlng_result *);
+lss_mlng_status lss_mlng_signature_at(const lss_mlng_result *,size_t,lss_mlng_signature *);
+/* Exact multiset comparison of explicitly mapped signatures. Unknown
+   signatures are counted separately. Caller establishes document pairing. */
+lss_mlng_status lss_mlng_align(const lss_mlng_signature *,size_t,
+ const lss_mlng_signature *,size_t,lss_mlng_alignment *);
+lss_mlng_status lss_mlng_compare(const lss_mlng_result *,const lss_mlng_result *,lss_mlng_alignment *);
 #ifdef __cplusplus
 }
 #endif

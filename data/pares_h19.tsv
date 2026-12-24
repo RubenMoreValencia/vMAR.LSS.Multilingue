@@ -1,0 +1,8 @@
+id	en_source	en_question	es_source	es_question	gold
+p01	Evidence confirms improvement.	What evidence confirms improvement?	La evidencia confirma la mejora.	¿Qué evidencia confirma la mejora?	evidence|validation|improvement|positive|asserted
+p02	Evidence does not confirm improvement.	What evidence is available?	La evidencia no confirma la mejora.	¿Qué evidencia hay?	evidence|validation|improvement|negative|asserted
+p03	Strategy may reduce errors.	How does strategy reduce errors?	La estrategia puede reducir el error.	¿Cómo reduce la estrategia el error?	strategy|reduction|error|positive|possible
+p04	The strategy activates memory.	What activates memory?	La estrategia activa la memoria.	¿Qué activa la memoria?	strategy|activation|memory|positive|asserted
+p05	Control does not reduce error.	Why does control reduce error?	El control no reduce el error.	¿Por qué se reduce el error?	control|reduction|error|negative|asserted
+p06	Adjustment reduces error.	How does adjustment reduce error?	El ajuste reduce el error.	¿Cómo se reduce el error?	adjustment|reduction|error|positive|asserted
+p07	Evidence confirms.	What does evidence confirm?	La evidencia confirma.	¿Qué evidencia hay?	-
