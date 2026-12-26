@@ -48,3 +48,7 @@ Consulta RELEASE_ID.json para el estado histórico y docs/VALIDACION_PUBLICACION
 ## H19 · Coordinación multilingüe
 
 Los perfiles curados ES y EN comparten identificadores explícitos de conceptos y relaciones. `lss_mlng_align` contrasta firmas y conserva los casos sin resolver. La ruta opcional `LSS_H19_NATIVE` coordina los motores españoles y la evaluación H17 para firmas de ambos idiomas. Requiere los proveedores H17 y `VMAR_PREFIX`. Consulta `docs/ALCANCE_H19.md`.
+
+## LSS-H22 · Candidato de validación
+
+La revisión H22 añade contratos contextuales compatibles con las interfaces existentes. Consulte [la validación](docs/VALIDACION_H22.md) para el alcance y las limitaciones.

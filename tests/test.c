@@ -12,6 +12,13 @@ int main(void){
  lss_mlng_profile p={{"test.profile","es","1","lower","words","forms","order","relations","test"},
   entries,sizeof entries/sizeof entries[0],NULL,0,LSS_MLNG_SVO,5,0};
  lss_mlng_result *r=NULL;
+ lss_ctx_candidate candidates[2];char ids[2][32];size_t nc=0;
+ CHECK(lss_mlng_context_candidates(&p,"x",candidates,ids,2,&nc)==0&&nc==2);
+ CHECK(strcmp(candidates[0].id,candidates[1].id));
+ lss_ctx_features ctx={{0}};ctx.value[LSS_CTX_CATEGORY]="verb";
+ lss_ctx_decision decisions[2];lss_ctx_outcome outcome;size_t selected;
+ CHECK(!lss_ctx_resolve(candidates,nc,&ctx,decisions,&outcome,&selected));
+ CHECK(outcome==LSS_CTX_RESOLVED&&selected==1);
  CHECK(lss_mlng_validate_profile(&p)==0);
  CHECK(lss_mlng_analyze(&p,"id","A no v b.","",&r)==0);
  vmar_lss_relation rel;CHECK(vmar_lss_relation_count(lss_mlng_document(r))==1);

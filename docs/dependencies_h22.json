@@ -1,0 +1,10 @@
+{
+  "contract": "H22",
+  "dependencies": [
+    {
+      "repository": "https://github.com/RubenMoreValencia/vMAR.LSS",
+      "baseline_commit": "c066ff639be5165642b2b9ac6ef4a52575c5d97c",
+      "local_overlay": true
+    }
+  ]
+}

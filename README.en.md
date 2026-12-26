@@ -46,3 +46,5 @@ See RELEASE_ID.json for historical status and docs/VALIDACION_PUBLICACION.md for
 ## H19 multilingual coordination
 
 Curated ES and EN profiles share explicit concept and relation identifiers. The optional native target coordinates the Spanish engines and H17 relevance assessment. See `docs/ALCANCE_H19.md` for requirements and limitations.
+
+H22 adds contextual contracts and pilot validation. See docs/VALIDACION_H22.md and docs/CONTRATO_H22.md.

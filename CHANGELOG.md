@@ -15,3 +15,7 @@
 - Contratos declarativos para perfiles de idioma.
 - Análisis léxico y relaciones posicionales sobre documentos H02.
 - Pruebas de orden, negación, ambigüedad y UTF-8.
+
+## LSS-H22 · Candidato
+
+Se incorpora la evaluación contextual trazable y se documentan las limitaciones de la revisión Linux. La aceptación formal y la validación macOS/R quedan pendientes del investigador. Consulte docs/VALIDACION_H22.md.

@@ -297,3 +297,64 @@ lss_mlng_status lss_mlng_compare(const lss_mlng_result *a,const lss_mlng_result 
  st=lss_mlng_align(x,na,y,nb,out);
 done:free(x);free(y);return st;
 }
+
+/* Only explicitly encoded feature values are exposed. Unknown values remain
+   unavailable, so contextual resolution can abstain. */
+static const char *profile_feature(const char *features,const char *key,
+ const char *const *values,size_t count){
+ size_t k=strlen(key);
+ for(const char *p=features;*p;){
+  const char *end=strchr(p,';');size_t n=end?(size_t)(end-p):strlen(p);
+  if(n>k+1&&!memcmp(p,key,k)&&p[k]=='='){
+   for(size_t i=0;i<count;i++)if(strlen(values[i])==n-k-1&&!memcmp(p+k+1,values[i],n-k-1))return values[i];
+  }
+  if(!end)break;
+  p=end+1;
+ }
+ return NULL;
+}
+static void context_profile_features(lss_ctx_features *out,const char *features){
+ static const char *const gender[]={"masculine","feminine","neuter"};
+ static const char *const number[]={"singular","plural"};
+ static const char *const person[]={"1","2","3"};
+ static const char *const tense[]={"present","past","future"};
+ static const char *const mood[]={"indicative","subjunctive","imperative","conditional"};
+ #define FEATURE(slot,key,values) out->value[slot]=profile_feature(features,key,values,sizeof(values)/sizeof(values[0]))
+ FEATURE(LSS_CTX_GENDER,"gender",gender);
+ FEATURE(LSS_CTX_NUMBER,"number",number);
+ FEATURE(LSS_CTX_PERSON,"person",person);
+ FEATURE(LSS_CTX_TENSE,"tense",tense);
+ FEATURE(LSS_CTX_MOOD,"mood",mood);
+ #undef FEATURE
+}
+lss_mlng_status lss_mlng_context_candidates(const lss_mlng_profile *p,const char *token,
+ lss_ctx_candidate *out,char (*ids)[32],size_t capacity,size_t *needed){
+ if(!needed)return LSS_MLNG_ARGUMENT;
+ *needed=0;if(!p||!token||(!out&&capacity)||(out&&!ids))return LSS_MLNG_ARGUMENT;
+ lss_mlng_status status=lss_mlng_validate_profile(p);if(status!=LSS_MLNG_OK)return status;
+ char *key=NULL;int st=lss_ctx_key(token,&key);
+ if(st)return st==2?LSS_MLNG_MEMORY:LSS_MLNG_UTF8;
+ size_t n=0;
+ for(size_t i=0;i<p->entry_count;i++){
+  char *form=NULL;st=lss_ctx_key(p->entries[i].form,&form);
+  if(st){free(key);return st==2?LSS_MLNG_MEMORY:LSS_MLNG_CONTRACT;}
+  int same=!strcmp(key,form);free(form);if(same)n++;
+ }
+ *needed=n;
+ if(!out){free(key);return LSS_MLNG_OK;}
+ if(capacity<n){free(key);return LSS_MLNG_CONTRACT;}
+ size_t j=0;
+ for(size_t i=0;i<p->entry_count;i++){
+  char *form=NULL;st=lss_ctx_key(p->entries[i].form,&form);
+  if(st){free(key);return st==2?LSS_MLNG_MEMORY:LSS_MLNG_CONTRACT;}
+  int same=!strcmp(key,form);free(form);if(!same)continue;
+  const lss_mlng_entry *e=&p->entries[i];lss_ctx_candidate c={0};
+  /* Profile entries can share a lemma. The entry index is retained by order;
+     concept may be empty and is never asserted as external evidence. */
+  snprintf(ids[j],32,"entry:%zu",i);
+  c.id=ids[j];c.lemma=e->lemma;c.method="perfil";c.evidence=e->concept;
+  c.features.value[LSS_CTX_CATEGORY]=pos_name(e->pos);
+  context_profile_features(&c.features,e->features);out[j++]=c;
+ }
+ free(key);return LSS_MLNG_OK;
+}

@@ -1,11 +1,12 @@
 #ifndef VMAR_LSS_MULTILINGUE_H
 #define VMAR_LSS_MULTILINGUE_H
 #include "vmar_lss/infra.h"
+#include "vmar_lss/context.h"
 #include <stdint.h>
 #ifdef __cplusplus
 extern "C" {
 #endif
-#define LSS_MLNG_VERSION "0.2.0-h19"
+#define LSS_MLNG_VERSION "0.2.1-h22-candidate"
 #define LSS_MLNG_NONE SIZE_MAX
 typedef enum { LSS_MLNG_OK=0,LSS_MLNG_ARGUMENT=1,LSS_MLNG_UTF8=2,LSS_MLNG_MEMORY=3,LSS_MLNG_CONTRACT=4 } lss_mlng_status;
 typedef enum { LSS_MLNG_OTHER,LSS_MLNG_NOUN,LSS_MLNG_PRONOUN,LSS_MLNG_VERB,LSS_MLNG_AUX,LSS_MLNG_PARTICLE } lss_mlng_pos;
@@ -36,6 +37,12 @@ typedef struct {
 typedef struct lss_mlng_result lss_mlng_result;
 /* Profile is borrowed for the call only. Result owns its document and token views.
    Ambiguous entries are exposed and never silently resolved. */
+/* Contextual alternatives from a validated profile. IDs and evidence are
+   provided in caller-owned ids[capacity][32] (entry index scoped to profile revision). A caller
+   may add independently annotated features before lss_ctx_resolve.
+   Query with out=NULL, capacity=0; insufficient capacity returns CONTRACT. */
+lss_mlng_status lss_mlng_context_candidates(const lss_mlng_profile *,const char *token,
+ lss_ctx_candidate *out,char (*ids)[32],size_t capacity,size_t *needed);
 lss_mlng_status lss_mlng_validate_profile(const lss_mlng_profile *);
 lss_mlng_status lss_mlng_analyze(const lss_mlng_profile *,const char *document_id,
  const char *source,const char *question,lss_mlng_result **);

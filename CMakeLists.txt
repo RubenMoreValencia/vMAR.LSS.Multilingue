@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.21)
-project(vmar_lss_multilingue VERSION 0.2.0 LANGUAGES C)
+project(vmar_lss_multilingue VERSION 0.2.1 LANGUAGES C)
 include(CTest)
 include(GNUInstallDirs)
 include(CMakePackageConfigHelpers)

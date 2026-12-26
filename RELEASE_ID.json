@@ -1,10 +1,17 @@
 {
   "project": "vMAR.LSS.Multilingue",
-  "milestone": "LSS-H21",
-  "version": "0.2.0-h21-candidate",
+  "version": "0.2.1-h22-candidate",
+  "milestone": "LSS-H22",
   "state": "candidate-local-validation",
-  "approved_milestones": "H13-H20",
+  "api_change": "additive",
+  "abi": "existing ABI retained; new symbols in core and multilingual/lexical APIs",
   "formal_acceptance": "pending-owner",
   "publication": "owner-managed",
-  "previous_release": "docs/RELEASE_PRE_H21.json"
+  "previous_release": "docs/RELEASE_PRE_H22.json",
+  "validation": {
+    "linux_release": "passed",
+    "macos": "pending",
+    "R": "pending",
+    "full_h22": "pending"
+  }
 }
